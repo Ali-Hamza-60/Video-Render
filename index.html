@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Maker</title>
+<style>body{margin:0;background:#17161a;color:#fff;font:16px system-ui;display:flex;justify-content:center;padding:24px}main{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}input,button,a{box-sizing:border-box;width:100%;padding:13px;border-radius:10px;border:1px solid #444;background:#24222a;color:#fff;font:inherit;text-align:center}button,a{background:#ffd23f;color:#111;font-weight:700;border:0;cursor:pointer;text-decoration:none}button:disabled{opacity:.4}[hidden]{display:none}#msg{line-height:1.5}</style></head><body><main>
+<h2>Video Maker</h2>
+<input id="pw" type="password" placeholder="Password">
+<label>Animation HTML file<input id="html" type="file" accept=".html,.htm"></label>
+<label>Voiceover (mp3 ya wav, 4 MB tak)<input id="voice" type="file" accept=".mp3,.wav,.m4a,.ogg"></label>
+<button id="go">Video banao</button>
+<div id="msg"></div>
+<button id="dl" hidden>Video download karo</button>
+</main><script>
+const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t);
+$('pw').value = localStorage.getItem('pw') || '';
+async function api(action, params = {}, body) {
+  const r = await fetch('/api?' + new URLSearchParams({ action, ...params }), { method: body ? 'POST' : 'GET', headers: { 'x-pass': encodeURIComponent($('pw').value) }, body });
+  const d = await r.json().catch(() => ({ error: 'Server error ' + r.status }));
+  if (!r.ok) throw new Error(d.error);
+  localStorage.setItem('pw', $('pw').value);
+  return d;
+}
+async function watch(job) {
+  $('go').disabled = true;
+  try {
+    const d = await api('status', { job });
+    if (d.artifact) {
+      say('Video tayyar hai.');
+      $('dl').hidden = false;
+      $('dl').onclick = async () => { try { location.href = (await api('download', { id: d.artifact })).url; } catch (e) { say(e.message); } };
+      $('go').disabled = false; return;
+    }
+    if (d.failed) { say('Render fail ho gaya: ' + (d.progress || 'GitHub ke Actions tab mein wajah dekhein')); $('go').disabled = false; localStorage.removeItem('job'); return; }
+    say((d.progress || 'Server shuru ho raha hai…') + ' (page band kar sakte hain, baad mein wapas aa jayein)');
+  } catch (e) { say(e.message); }
+  setTimeout(() => watch(job), 20000);
+}
+$('go').onclick = async () => {
+  const h = $('html').files[0], v = $('voice').files[0];
+  if (!h || !v) return say('Dono files chunein.');
+  if (h.size > 4e6 || v.size > 4e6) return say('Har file 4 MB se choti honi chahiye. WAV bari ho to MP3 banayein.');
+  $('go').disabled = true; $('dl').hidden = true;
+  try {
+    const job = 'job-' + Date.now();
+    say('HTML upload ho rahi hai…'); await api('create', { job });
+    await api('upload', { job, name: 'video.html' }, h);
+    say('Voice upload ho rahi hai…'); await api('upload', { job, name: 'voice.' + v.name.split('.').pop().toLowerCase() }, v);
+    await api('start', { job });
+    localStorage.setItem('job', job); watch(job);
+  } catch (e) { say(e.message); $('go').disabled = false; }
+};
+if (localStorage.getItem('job') && $('pw').value) watch(localStorage.getItem('job'));
+</script></body></html>
