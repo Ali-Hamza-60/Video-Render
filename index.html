@@ -1,96 +1,104 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Studio</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RenderStudio</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#f4f3fa;font:15px system-ui,sans-serif;background:radial-gradient(900px 600px at 10% -10%,#3b1d72,transparent),radial-gradient(800px 600px at 100% 110%,#0b4a63,transparent),#0c0b12}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 28px;flex-wrap:wrap}h1{margin:0;font-size:22px;background:linear-gradient(90deg,#ffd23f,#ff7ab6);-webkit-background-clip:text;color:transparent}
-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;max-width:1040px;margin:auto;padding:0 20px 30px}
-.card{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:20px;padding:18px;backdrop-filter:blur(14px);margin-bottom:16px}h3{margin:0 0 12px;font-size:15px}
-.drop{display:block;border:2px dashed #ffffff33;border-radius:14px;padding:20px;text-align:center;cursor:pointer;margin-bottom:10px}.drop:hover,.drop.on{border-color:#ffd23f;background:#ffd23f14}.drop.ok{border-style:solid;border-color:#3ddc84}
-input[type=password]{background:#0007;border:1px solid #ffffff22;color:#fff;border-radius:10px;padding:10px 14px}
-button{border:0;border-radius:12px;padding:13px 16px;font:700 14px system-ui;color:#fff;background:#ffffff1c;cursor:pointer}button:disabled{opacity:.35;cursor:default}
-.main{width:100%;background:linear-gradient(90deg,#ffd23f,#ff8a5c);color:#17120a}
-.row{display:flex;gap:10px;margin-top:10px}.row button{flex:1}
-#phone{position:relative;width:min(340px,90vw);aspect-ratio:9/16;border:8px solid #222030;border-radius:36px;overflow:hidden;background:#000;box-shadow:0 30px 80px #000a}iframe{width:100%;height:100%;border:0}
-#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#888;padding:20px}
-input[type=range]{width:100%;accent-color:#ffd23f}.muted{color:#aaa7ba;font-size:13px;line-height:1.5}
-.bar{height:10px;background:#0008;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ddc84,#ffd23f);transition:width 1s}
-#sheet{position:fixed;inset:0;background:#000e;overflow:auto;padding:24px;text-align:center;z-index:9;white-space:pre-line}#sheet img{max-width:100%}
-[hidden]{display:none!important}@media(max-width:760px){main{grid-template-columns:1fr}aside{justify-self:center}}
+*{box-sizing:border-box}body{margin:0;background:#0a0a12;color:#ececf4;font:15px system-ui,sans-serif}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}nav{background:#11111c;border-right:1px solid #ffffff12;padding:22px 14px}.logo{font-weight:800;font-size:20px;margin:0 8px 26px}.logo b{color:#a78bfa}
+nav a{display:block;padding:12px 14px;border-radius:10px;color:#a5a5bd;text-decoration:none;margin-bottom:4px}nav a.on{background:linear-gradient(90deg,#6d4aff,#a855f7);color:#fff}
+main{padding:32px;max-width:1100px;width:100%}h1{margin:0 0 20px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{background:#151523;border:1px solid #ffffff14;border-radius:16px;padding:18px;margin-bottom:16px}.grid .card{margin:0}.num{font-size:34px;font-weight:800}.muted{color:#9292ab;font-size:13px}
+input{width:100%;background:#0a0a12;border:1px solid #ffffff24;color:#fff;border-radius:10px;padding:12px;margin:6px 0 14px}
+button,.btn{display:inline-block;border:0;border-radius:10px;padding:12px 18px;font:700 14px system-ui;color:#fff;background:#ffffff1a;cursor:pointer;margin:4px 6px 0 0;text-decoration:none}.pri{background:linear-gradient(90deg,#6d4aff,#a855f7)}button:disabled{opacity:.4}
+.bar{height:10px;background:#000;border-radius:9px;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;background:#a855f7;transition:width 1s}
+video,.sheet{width:100%;border-radius:10px;background:#000}video{aspect-ratio:9/16;max-height:420px}pre{white-space:pre-wrap;font-size:13px;color:#ffc66d}
+#login{position:fixed;inset:0;background:#0a0a12;display:grid;place-items:center;z-index:5}#login div{width:min(340px,90vw)}[hidden]{display:none!important}
+@media(max-width:760px){#app{grid-template-columns:1fr}nav{display:flex;flex-wrap:wrap;gap:4px;padding:10px}.logo{width:100%;margin:4px 8px}main{padding:16px}}
 </style></head><body>
-<header><h1>✦ Video Studio</h1><input id="pw" type="password" placeholder="Password"></header>
-<main><section>
-<div class="card"><h3>1 · Files</h3>
-<label class="drop" id="dHtml">🎬 Animation HTML yahan drop karein ya click karein<input id="html" type="file" accept=".html,.htm" hidden></label>
-<label class="drop" id="dVoice">🎙️ Voiceover (MP3/WAV, 4 MB tak)<input id="voice" type="file" accept=".mp3,.wav,.m4a,.ogg" hidden></label>
-</div>
-<div class="card"><h3>2 · Check karein</h3><button id="pre" class="main">👁 Server preview banao</button><div class="muted">Preview server par banta hai, laptop par sirf aam video chalti hai.</div></div>
-<div class="card"><h3>3 · Render</h3>
-<button id="go" class="main">🚀 Video banao</button><div class="bar"><i id="fill"></i></div><div id="msg" class="muted"></div>
-<div class="row"><button id="dl" class="main" hidden>⬇ Video download karo</button></div></div>
-</section>
-<aside><div id="phone"><div id="empty">Preview yahan aayega</div><video id="view" controls playsinline hidden style="width:100%;height:100%"></video></div></aside></main>
+<div id="login"><div class="card"><div class="logo">Render<b>Studio</b></div>Password<input id="pw" type="password"><button id="enter" class="pri">Sign in</button><div id="err" class="muted"></div></div></div>
+<div id="app"><nav><div class="logo">Render<b>Studio</b></div><a href="#home">🏠 Dashboard</a><a href="#new">➕ Nayi video</a><a href="#library">🎬 My videos</a><a href="#checks">🗂 Storyboards</a><a href="#help">❓ Help</a><a href="#" id="out">↩ Logout</a></nav>
+<main>
+<section id="home"><h1>Dashboard</h1><div class="grid"><div class="card"><div class="num" id="nv">0</div>Videos</div><div class="card"><div class="num" id="nb">0</div>Storyboards</div><div class="card"><a class="btn pri" href="#new">➕ Nayi video banayein</a></div></div><h3>Haal ki videos</h3><div class="grid" id="recent"></div></section>
+<section id="new"><h1>Nayi video</h1><div class="card">Video ka naam<input id="title" placeholder="Meri video">Animation HTML<input id="html" type="file" accept=".html,.htm">Voiceover (4 MB tak)<input id="voice" type="file" accept=".mp3,.wav,.m4a,.ogg">
+<button data-mode="board">1 · Storyboard check</button><button data-mode="preview">2 · Preview video</button><button data-mode="full" class="pri">3 · Final video banao</button></div></section>
+<section id="library"><h1>My videos</h1><div class="grid" id="videos"></div></section>
+<section id="checks"><h1>Storyboards</h1><div id="boards"></div></section>
+<section id="help"><h1>Help</h1><div class="card">1. Pehle <b>Storyboard check</b> chalayein.<br>2. Ghalti ho to <b>Copy for Gemini</b> dabayein aur nayi HTML mangwayein.<br>3. Harkat dekhni ho to <b>Preview</b>, warna seedha <b>Final video</b>.</div></section>
+<div class="card" id="job" hidden><b id="msg"></b><div class="bar"><i id="fill"></i></div><span class="muted">Page band kar sakte hain, kaam server par chalta rahega.</span></div>
+</main></div>
 <script>
-const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t), info = (t) => ($('info').textContent = t);
-let html, voice;
-$('pw').value = localStorage.getItem('pw') || '';
-function pick(kind, f) {
-  if (!f) return;
-  if (kind === 'html') html = f; else voice = f;
-  const box = $(kind === 'html' ? 'dHtml' : 'dVoice');
-  box.classList.add('ok'); box.firstChild.textContent = '✅ ' + f.name;
-}
-for (const [box, kind] of [['dHtml', 'html'], ['dVoice', 'voice']]) {
-  $(kind).onchange = (e) => pick(kind, e.target.files[0]);
-  $(box).ondragover = (e) => { e.preventDefault(); $(box).classList.add('on'); };
-  $(box).ondragleave = () => $(box).classList.remove('on');
-  $(box).ondrop = (e) => { e.preventDefault(); $(box).classList.remove('on'); pick(kind, e.dataTransfer.files[0]); };
-}
+const $ = (i) => document.getElementById(i), say = (t) => { $('job').hidden = false; $('msg').textContent = t; };
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const busy = (b) => document.querySelectorAll('[data-mode]').forEach((x) => (x.disabled = b));
+let pw = localStorage.getItem('pw') || '';
 async function api(action, params = {}, body) {
-  const r = await fetch('/api?' + new URLSearchParams({ action, ...params }), { method: body ? 'POST' : 'GET', headers: { 'x-pass': encodeURIComponent($('pw').value) }, body });
-  if (r.ok && action === 'video') return r.blob();
+  const r = await fetch('/api?' + new URLSearchParams({ action, ...params }), { method: body ? 'POST' : 'GET', headers: { 'x-pass': encodeURIComponent(pw) }, body });
   const d = await r.json().catch(() => ({ error: 'Server error ' + r.status }));
   if (!r.ok) throw new Error(d.error);
-  localStorage.setItem('pw', $('pw').value);
   return d;
 }
-async function watch(job) {
+function card(it) {
+  const del = make('button', { textContent: '🗑 Delete', onclick: async () => {
+    if (del.textContent !== 'Pakka delete?') return (del.textContent = 'Pakka delete?');
+    await api('delete', { id: it.id }).catch((e) => say(e.message)); load();
+  } });
+  const head = [make('b', { textContent: it.title }), make('div', { className: 'muted', textContent: new Date(it.date).toLocaleString() + (it.kind === 'p' ? ' · Preview' : '') })];
+  const link = make('a', { className: 'btn pri', href: it.url, textContent: '⬇ Download' });
+  if (it.kind !== 'b') return make('div', { className: 'card' }, make('video', { src: it.url, controls: true, preload: 'metadata' }), ...head, link, del);
+  const notes = it.notes === 'NOCHECK' ? 'Is HTML mein checker nahi hai. Shots khud dekh lein.' : it.notes || 'Koi ghalti nahi mili.';
+  const kids = [...head, make('pre', { textContent: notes })];
+  if (it.notes && it.notes !== 'NOCHECK') kids.push(make('button', { className: 'pri', textContent: '📋 Copy for Gemini', onclick: async (e) => {
+    await navigator.clipboard.writeText('The checker of the page found these mistakes in the video. Fix all of them in shot.js and give me the complete HTML again:\n' + it.notes);
+    e.target.textContent = 'Copied';
+  } }));
+  return make('div', { className: 'card' }, ...kids, del, make('img', { src: it.url, className: 'sheet' }));
+}
+async function load() {
+  const all = await api('library');
+  const vids = all.filter((x) => x.kind !== 'b'), boards = all.filter((x) => x.kind === 'b');
+  $('nv').textContent = vids.filter((x) => x.kind === 'v').length; $('nb').textContent = boards.length;
+  $('videos').replaceChildren(...vids.map(card)); $('boards').replaceChildren(...boards.map(card));
+  $('recent').replaceChildren(...vids.slice(0, 4).map(card));
+}
+async function watch() {
+  const job = localStorage.getItem('job');
+  if (!job) return;
   busy(true);
   try {
     const d = await api('status', { job });
-    if (d.artifact && localStorage.getItem('mode') === 'preview') {
-      $('view').src = URL.createObjectURL(await api('video', { job }));
-      $('view').hidden = false; $('empty').hidden = true; $('fill').style.width = '100%'; busy(false);
-      localStorage.removeItem('job');
-      say('Preview tayyar hai. Sahi lage to "Video banao" dabayein.'); return;
-    }
-    if (d.artifact) {
-      say('🎉 Video tayyar hai.'); $('fill').style.width = '100%'; $('dl').hidden = false; busy(false);
-      $('dl').onclick = async () => { try { location.href = (await api('download', { id: d.artifact })).url; } catch (e) { say(e.message); } };
+    if (d.done || d.failed) {
+      localStorage.removeItem('job'); busy(false); $('fill').style.width = d.done ? '100%' : '0';
+      say(d.done ? '✅ Tayyar hai.' : 'Fail ho gaya. ' + (d.progress || ''));
+      if (d.done) { await load(); location.hash = localStorage.getItem('mode') === 'board' ? 'checks' : 'library'; }
       return;
     }
-    if (d.failed) { say('Render fail ho gaya: ' + (d.progress || '')); busy(false); localStorage.removeItem('job'); return; }
     const p = /(\d+)\s*%/.exec(d.progress || '');
     if (p) $('fill').style.width = p[1] + '%';
-    say((d.progress || 'Server shuru ho raha hai…') + ' (page band kar sakte hain)');
+    say(d.progress || 'Server shuru ho raha hai…');
   } catch (e) { say(e.message); }
-  setTimeout(() => watch(job), 20000);
+  setTimeout(watch, 15000);
 }
-const busy = (b) => ($('go').disabled = $('pre').disabled = b);
-async function start(mode) {
-  if (!html || !voice) return say('Dono files chunein.');
-  if (html.size > 4e6 || voice.size > 4e6) return say('Har file 4 MB se choti honi chahiye.');
-  busy(true); $('dl').hidden = true; $('fill').style.width = '0';
+document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = async () => {
+  const mode = b.dataset.mode, html = $('html').files[0], voice = $('voice').files[0];
+  if (!html || (!voice && mode !== 'board')) return say('Files chunein.');
+  if (html.size > 4e6 || voice?.size > 4e6) return say('Har file 4 MB se choti honi chahiye.');
+  busy(true); $('fill').style.width = '0';
   try {
-    const job = 'job-' + Date.now();
+    const job = 'job-' + Date.now(), up = (name, data) => api('upload', { job, name }, data);
     say('Upload ho raha hai…'); await api('create', { job });
-    await api('upload', { job, name: 'video.html' }, html);
-    await api('upload', { job, name: 'voice.' + voice.name.split('.').pop().toLowerCase() }, voice);
-    if (mode === 'preview') await api('upload', { job, name: 'preview.txt' }, '1');
+    await up('video.html', html);
+    if (voice) await up('voice.' + voice.name.split('.').pop().toLowerCase(), voice);
+    await up('mode.txt', mode); await up('title.txt', $('title').value || html.name);
     await api('start', { job });
-    localStorage.setItem('mode', mode);
-    localStorage.setItem('job', job); watch(job);
+    localStorage.setItem('job', job); localStorage.setItem('mode', mode); watch();
   } catch (e) { say(e.message); busy(false); }
+}));
+function route() {
+  const id = location.hash.slice(1) || 'home';
+  document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== id));
+  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.hash === '#' + id));
 }
-$('go').onclick = () => start('full');
-$('pre').onclick = () => start('preview');
-if (localStorage.getItem('job') && $('pw').value) watch(localStorage.getItem('job'));
+async function enter() {
+  try { await load(); localStorage.setItem('pw', pw); $('login').hidden = true; watch(); } catch (e) { $('err').textContent = e.message; }
+}
+$('enter').onclick = () => { pw = $('pw').value; enter(); };
+$('out').onclick = (e) => { e.preventDefault(); localStorage.removeItem('pw'); location.reload(); };
+onhashchange = route; route(); if (pw) enter();
 </script></body></html>
