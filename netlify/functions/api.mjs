@@ -19,7 +19,7 @@ export default async (req) => {
       await must(await gh('/git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${job}`, sha: main.object.sha }) }));
     } else if (action === 'upload') {
       const name = q.get('name');
-      if (!/^(video\.html|voice\.(mp3|wav|m4a|ogg))$/.test(name || '')) return json({ error: 'Ghalat file' }, 400);
+      if (!/^(video\.html|preview\.txt|voice\.(mp3|wav|m4a|ogg))$/.test(name || '')) return json({ error: 'Ghalat file' }, 400);
       const content = Buffer.from(await req.arrayBuffer()).toString('base64');
       await must(await gh(`/contents/input/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'upload', content, branch: job }) }));
     } else if (action === 'start') {
@@ -32,6 +32,14 @@ export default async (req) => {
       if (run?.status !== 'completed') return json({ progress });
       const a = await must(await gh(`/actions/runs/${run.id}/artifacts`));
       return json(a.artifacts[0] ? { artifact: a.artifacts[0].id } : { failed: true, progress });
+    } else if (action === 'video') {
+      const r = await fetch(`https://api.github.com/repos/${env('GH_REPO')}/contents/preview.mp4?ref=prev-${job}`, {
+        headers: { Authorization: `Bearer ${env('GH_TOKEN')}`, Accept: 'application/vnd.github.raw+json', 'User-Agent': 'video-maker' },
+      });
+      if (!r.ok) return json({ error: 'Preview nahi mila, dobara banayein' }, 404);
+      const data = await r.blob();
+      await gh(`/git/refs/heads/prev-${job}`, { method: 'DELETE' });
+      return new Response(data.stream(), { headers: { 'content-type': 'video/mp4' } });
     } else if (action === 'download') {
       const r = await gh(`/actions/artifacts/${Number(q.get('id'))}/zip`, { redirect: 'manual' });
       const url = r.headers.get('location');
