@@ -21,48 +21,20 @@ input[type=range]{width:100%;accent-color:#ffd23f}.muted{color:#aaa7ba;font-size
 <div class="card"><h3>1 · Files</h3>
 <label class="drop" id="dHtml">🎬 Animation HTML yahan drop karein ya click karein<input id="html" type="file" accept=".html,.htm" hidden></label>
 <label class="drop" id="dVoice">🎙️ Voiceover (MP3/WAV, 4 MB tak)<input id="voice" type="file" accept=".mp3,.wav,.m4a,.ogg" hidden></label>
-<label class="muted"><input id="lite" type="checkbox" checked> Halka preview (slow laptop ke liye; final video full quality)</label></div>
-<div class="card"><h3>2 · Check karein</h3>
-<div class="row"><button id="play" disabled>▶ Play / Stop</button><button id="board" disabled>🗂 Storyboard</button></div>
-<div class="row"><input id="seek" type="range" min="0" max="1" step="0.0005" value="0" disabled></div>
-<div id="info" class="muted">Pehle HTML file chunein.</div></div>
+</div>
+<div class="card"><h3>2 · Check karein</h3><button id="pre" class="main">👁 Server preview banao</button><div class="muted">Preview server par banta hai, laptop par sirf aam video chalti hai.</div></div>
 <div class="card"><h3>3 · Render</h3>
 <button id="go" class="main">🚀 Video banao</button><div class="bar"><i id="fill"></i></div><div id="msg" class="muted"></div>
 <div class="row"><button id="dl" class="main" hidden>⬇ Video download karo</button></div></div>
 </section>
-<aside><div id="phone"><div id="empty">Preview yahan aayega</div><iframe id="view" hidden></iframe></div></aside></main>
-<div id="sheet" hidden></div>
+<aside><div id="phone"><div id="empty">Preview yahan aayega</div><video id="view" controls playsinline hidden style="width:100%;height:100%"></video></div></aside></main>
 <script>
 const $ = (i) => document.getElementById(i), say = (t) => ($('msg').textContent = t), info = (t) => ($('info').textContent = t);
-let html, voice, ready = false;
+let html, voice;
 $('pw').value = localStorage.getItem('pw') || '';
-const doc = () => $('view').contentDocument, el = (i) => doc()?.getElementById(i);
-
-function sendVoice() {
-  if (!ready || !voice) return;
-  const w = $('view').contentWindow, t = new w.DataTransfer();
-  t.items.add(voice); el('file').files = t.files; el('file').dispatchEvent(new w.Event('change'));
-}
-async function preview() {
-  if (!html) return;
-  ready = false; $('play').disabled = $('board').disabled = $('seek').disabled = true;
-  let s = await html.text();
-  if ($('lite').checked) s = s.replace('mapSize.set(4096, 4096)', 'mapSize.set(1024, 1024)').replace('composer.addPass(new OutputPass());', '$&\ncomposer.passes.slice(1, -1).forEach((p) => (p.enabled = false));');
-  const css = '<style>#ui{display:none!important}body{margin:0;display:block}#out{width:100vw!important;height:100vh!important;object-fit:contain;border-radius:0!important}</style>';
-  $('view').srcdoc = s.replace('</head>', () => css + '</head>');
-  $('view').hidden = false; $('empty').hidden = true; info('Preview load ho raha hai…');
-}
-setInterval(() => {
-  if (!html) return;
-  if (!ready && $('view').contentWindow?.ENGINE) {
-    ready = true; $('play').disabled = $('board').disabled = $('seek').disabled = false; info('Preview tayyar hai.'); sendVoice();
-  } else if (el('msg')) info(el('msg').textContent);
-  if (ready && el('seek')) $('seek').value = el('seek').value;
-}, 500);
-
 function pick(kind, f) {
   if (!f) return;
-  if (kind === 'html') { html = f; preview(); } else { voice = f; sendVoice(); }
+  if (kind === 'html') html = f; else voice = f;
   const box = $(kind === 'html' ? 'dHtml' : 'dVoice');
   box.classList.add('ok'); box.firstChild.textContent = '✅ ' + f.name;
 }
@@ -72,58 +44,53 @@ for (const [box, kind] of [['dHtml', 'html'], ['dVoice', 'voice']]) {
   $(box).ondragleave = () => $(box).classList.remove('on');
   $(box).ondrop = (e) => { e.preventDefault(); $(box).classList.remove('on'); pick(kind, e.dataTransfer.files[0]); };
 }
-$('lite').onchange = preview;
-$('play').onclick = () => el('play').click();
-$('seek').oninput = (e) => { el('seek').value = e.target.value; el('seek').dispatchEvent(new Event('input')); };
-$('board').onclick = () => {
-  info('Storyboard ban raha hai, ek minute lag sakta hai…');
-  setTimeout(() => {
-    try {
-      const E = $('view').contentWindow.ENGINE, img = new Image();
-      img.src = E.storyboard().toDataURL('image/jpeg', 0.9);
-      const bad = E.check();
-      $('sheet').replaceChildren((bad.length ? 'Yeh cheezein theek karni hain:\n' + bad.join('\n') : 'Koi ghalti nahi mili.') + '\n(Band karne ke liye click karein)\n\n', img);
-      $('sheet').hidden = false;
-    } catch (e) { info('Storyboard nahi ban saka: ' + e.message); }
-  }, 100);
-};
-$('sheet').onclick = () => ($('sheet').hidden = true);
-
 async function api(action, params = {}, body) {
   const r = await fetch('/api?' + new URLSearchParams({ action, ...params }), { method: body ? 'POST' : 'GET', headers: { 'x-pass': encodeURIComponent($('pw').value) }, body });
+  if (r.ok && action === 'video') return r.blob();
   const d = await r.json().catch(() => ({ error: 'Server error ' + r.status }));
   if (!r.ok) throw new Error(d.error);
   localStorage.setItem('pw', $('pw').value);
   return d;
 }
 async function watch(job) {
-  $('go').disabled = true;
+  busy(true);
   try {
     const d = await api('status', { job });
+    if (d.artifact && localStorage.getItem('mode') === 'preview') {
+      $('view').src = URL.createObjectURL(await api('video', { job }));
+      $('view').hidden = false; $('empty').hidden = true; $('fill').style.width = '100%'; busy(false);
+      localStorage.removeItem('job');
+      say('Preview tayyar hai. Sahi lage to "Video banao" dabayein.'); return;
+    }
     if (d.artifact) {
-      say('🎉 Video tayyar hai.'); $('fill').style.width = '100%'; $('dl').hidden = false; $('go').disabled = false;
+      say('🎉 Video tayyar hai.'); $('fill').style.width = '100%'; $('dl').hidden = false; busy(false);
       $('dl').onclick = async () => { try { location.href = (await api('download', { id: d.artifact })).url; } catch (e) { say(e.message); } };
       return;
     }
-    if (d.failed) { say('Render fail ho gaya: ' + (d.progress || '')); $('go').disabled = false; localStorage.removeItem('job'); return; }
+    if (d.failed) { say('Render fail ho gaya: ' + (d.progress || '')); busy(false); localStorage.removeItem('job'); return; }
     const p = /(\d+)\s*%/.exec(d.progress || '');
     if (p) $('fill').style.width = p[1] + '%';
     say((d.progress || 'Server shuru ho raha hai…') + ' (page band kar sakte hain)');
   } catch (e) { say(e.message); }
   setTimeout(() => watch(job), 20000);
 }
-$('go').onclick = async () => {
+const busy = (b) => ($('go').disabled = $('pre').disabled = b);
+async function start(mode) {
   if (!html || !voice) return say('Dono files chunein.');
   if (html.size > 4e6 || voice.size > 4e6) return say('Har file 4 MB se choti honi chahiye.');
-  $('go').disabled = true; $('dl').hidden = true; $('fill').style.width = '0';
+  busy(true); $('dl').hidden = true; $('fill').style.width = '0';
   try {
     const job = 'job-' + Date.now();
     say('Upload ho raha hai…'); await api('create', { job });
     await api('upload', { job, name: 'video.html' }, html);
     await api('upload', { job, name: 'voice.' + voice.name.split('.').pop().toLowerCase() }, voice);
+    if (mode === 'preview') await api('upload', { job, name: 'preview.txt' }, '1');
     await api('start', { job });
+    localStorage.setItem('mode', mode);
     localStorage.setItem('job', job); watch(job);
-  } catch (e) { say(e.message); $('go').disabled = false; }
-};
+  } catch (e) { say(e.message); busy(false); }
+}
+$('go').onclick = () => start('full');
+$('pre').onclick = () => start('preview');
 if (localStorage.getItem('job') && $('pw').value) watch(localStorage.getItem('job'));
 </script></body></html>
